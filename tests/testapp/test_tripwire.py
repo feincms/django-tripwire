@@ -27,6 +27,7 @@ class SignatureTests(SimpleTestCase):
 
     def test_nul_bytes_are_probes(self):
         self.assertEqual(self.sig("/shell.php%00.jpg"), "nul byte")
+        self.assertEqual(self.sig("/%00.env"), "nul byte")
         self.assertEqual(self.sig("/image%00.jpg"), "nul byte")
         self.assertEqual(self.sig("/?file=report%00"), "nul byte")
         self.assertEqual(self.sig("/", Referer="x\x00y"), "nul byte")
@@ -76,6 +77,11 @@ class BanTests(SimpleTestCase):
         self.assertEqual(out.getvalue().strip(), "Unbanned 127.0.0.1.")
         self.assertEqual(self.client.get("/").status_code, 200)
         self.assertFalse(unban("127.0.0.1"))
+
+    def test_nul_bytes_in_the_path_count_end_to_end(self):
+        for _i in range(3):
+            self.client.get("/%00.env")
+        self.assertEqual(self.client.get("/").status_code, 403)
 
     def test_an_ipv6_client_is_its_64(self):
         self.assertEqual(client_network("2001:db8:1:2:3::4"), "2001:db8:1:2::")
