@@ -19,7 +19,7 @@ a strike against the client's address:
 - NUL bytes anywhere in the URL or the headers (``/%00.env``)
 - the user agents of scanners: sqlmap, nikto, nuclei, ffuf and friends
 
-Three strikes within ten minutes ban the address for an hour: every request
+Three strikes within ten minutes ban the address for five minutes: every request
 then gets a *418 I'm a teapot*, with an ASCII teapot and a sentence saying
 why. Unmistakable, and nobody takes it for a real permission problem.
 
@@ -107,7 +107,9 @@ Settings
 ``TRIPWIRE_WINDOW``
     Seconds in which the strikes have to happen, defaults to ``600``.
 ``TRIPWIRE_BAN``
-    Duration of a ban in seconds, defaults to ``3600``.
+    Duration of a ban in seconds, defaults to ``300``. Long enough to stop a
+    scan in its tracks, short enough that a false positive on an address many
+    visitors share costs little.
 ``TRIPWIRE_ALLOWLIST``
     Addresses or networks which are never banned, e.g.
     ``["198.51.100.0/24"]``. Defaults to ``[]``.
