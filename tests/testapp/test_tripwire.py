@@ -270,12 +270,13 @@ class BanTests(SimpleTestCase):
 
         for _i in range(2):
             self.assertEqual(self.client.get("/.env").status_code, 404)
-        self.assertEqual(self.client.get("/.env").status_code, 403)
+        self.assertEqual(self.client.get("/.env").status_code, 418)
         self.assertEqual(banned, [("127.0.0.1", "probed path")])
 
         response = self.client.get("/")
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 418)
         self.assertIn(b"blocked", response.content)
+        self.assertIn(b"I'm a teapot", response.content)
 
         # Other clients are not affected.
         self.assertEqual(self.client.get("/", REMOTE_ADDR="192.0.2.1").status_code, 200)
@@ -289,14 +290,14 @@ class BanTests(SimpleTestCase):
     def test_nul_bytes_in_the_path_count_end_to_end(self):
         for _i in range(3):
             self.client.get("/%00.env")
-        self.assertEqual(self.client.get("/").status_code, 403)
+        self.assertEqual(self.client.get("/").status_code, 418)
 
     def test_an_ipv6_client_is_its_64(self):
         self.assertEqual(client_network("2001:db8:1:2:3::4"), "2001:db8:1:2::")
         for i in range(3):
             self.client.get("/.env", REMOTE_ADDR=f"2001:db8:1:2::{i + 1}")
         response = self.client.get("/", REMOTE_ADDR="2001:db8:1:2::99")
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 418)
 
     @override_settings(TRIPWIRE_ALLOWLIST=["127.0.0.0/8"])
     def test_allowlisted_clients_are_never_banned(self):

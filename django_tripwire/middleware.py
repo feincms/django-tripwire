@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.http import HttpResponseForbidden
+from django.http import HttpResponse
 from django.utils.module_loading import import_string
 from django.utils.translation import gettext as _
 
@@ -14,13 +14,40 @@ from django_tripwire.core import (
 )
 
 
+TEAPOT = r"""
+              (  )
+               )(
+           ___(__)___
+        .-'          '-.
+ ___   /                \   __
+ \  \_|      4 1 8       |_/  \
+  \   |                  |    |
+   \__|                  |___/
+       \                /
+        '-.__________.-'
+"""
+
+
 def banned_view(request):
-    """The default response to a banned client: an unmistakable 403."""
-    return HttpResponseForbidden(
-        _(
-            "Your address has been blocked because of requests probing this"
-            " site for vulnerabilities. The block is temporary."
+    """The default response to a banned client: 418 I'm a teapot.
+
+    Unmistakable -- nobody takes it for a real permission problem -- and the
+    sentence below the teapot says what happened.
+    """
+    return HttpResponse(
+        "\n".join(
+            [
+                TEAPOT,
+                "418 I'm a teapot",
+                "",
+                _(
+                    "Your address has been blocked because of requests probing"
+                    " this site for vulnerabilities. The block is temporary."
+                ),
+                "",
+            ]
         ),
+        status=418,
         content_type="text/plain; charset=utf-8",
     )
 

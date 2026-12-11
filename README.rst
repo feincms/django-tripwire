@@ -20,7 +20,8 @@ a strike against the client's address:
 - the user agents of scanners: sqlmap, nikto, nuclei, ffuf and friends
 
 Three strikes within ten minutes ban the address for an hour: every request
-then gets a 403 saying so.
+then gets a *418 I'm a teapot*, with an ASCII teapot and a sentence saying
+why. Unmistakable, and nobody takes it for a real permission problem.
 
 The point is being noticed. A scanner -- or a penetration tester -- sees
 right away that somebody is watching, and you get a log entry (an error, so
@@ -126,7 +127,7 @@ Settings
     ``r"^/admin/"``, where editors legitimately put markup into URLs.
 ``TRIPWIRE_BANNED_VIEW``
     A callable (or its dotted path) returning the response for a banned
-    client. Defaults to a plain text 403.
+    client. Defaults to the plain text 418 described above.
 
 
 Lifting a ban
