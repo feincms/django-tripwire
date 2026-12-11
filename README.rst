@@ -6,11 +6,21 @@ django-tripwire - Ban clients which probe the site for vulnerabilities
     :target: https://github.com/feincms/django-tripwire/
     :alt: CI Status
 
-Vulnerability scanners send requests nobody else sends: ``/wp-login.php`` on
-a Django site, ``/.env``, ``/.git/config``, ``../../etc/passwd``,
-``?id=1' UNION SELECT ...``, NUL bytes, a ``sqlmap`` user agent. Each of them
-is a strike against the client's address. Three strikes within ten minutes
-ban the address for an hour: every request then gets a 403 saying so.
+Vulnerability scanners send requests nobody else sends, and each of them is
+a strike against the client's address:
+
+- paths which only exist on other software or leak files: ``/wp-login.php``
+  on a Django site, ``/.env``, ``/.git/config``, ``/WEB-INF/web.xml``
+- attack payloads in the path, the query string, the ``Referer`` or the
+  ``User-Agent``: XSS, SQL injection, command and template injection, path
+  traversal and file inclusion, Log4Shell, and the callback domains of Burp
+  Collaborator and interactsh -- also double URL-encoded
+- Log4Shell, Shellshock and callback domains in *any* header
+- NUL bytes anywhere in the URL or the headers (``/%00.env``)
+- the user agents of scanners: sqlmap, nikto, nuclei, ffuf and friends
+
+Three strikes within ten minutes ban the address for an hour: every request
+then gets a 403 saying so.
 
 The point is being noticed. A scanner -- or a penetration tester -- sees
 right away that somebody is watching, and you get a log entry (an error, so
@@ -18,7 +28,12 @@ Sentry and friends report it) for every ban.
 
 The signatures are deliberately limited to things a visitor can't send by
 accident. One company's or school's visitors often share a single address,
-and a false positive would lock all of them out.
+and a false positive would lock all of them out. The tests hold a list of
+ordinary search terms and contact form messages none of them may match.
+
+The patterns run on whatever a client sends, so they are written to run in
+linear time (the tests time them on hostile input), and only the first 8192
+characters of a value are inspected.
 
 
 Installation
@@ -33,6 +48,30 @@ Installation
 Strikes and bans live in the cache, so use a cache all your processes share
 (Redis, Memcached, the database cache) -- with the local memory cache, every
 process counts and bans on its own.
+
+
+Forms
+=====
+
+The middleware doesn't read request bodies. Check the forms the public fills
+in yourself:
+
+.. code-block:: python
+
+    from django_tripwire.forms import check_form
+
+    def contact(request):
+        form = ContactForm(request.POST or None)
+        if request.method == "POST":
+            check_form(request, form)
+            if form.is_valid():
+                ...
+
+A payload in any field is a strike. The submission goes on as usual; a
+resulting ban takes effect with the client's next request. ``exclude=``
+skips fields which legitimately take markup, and ``check_data(request,
+data)`` works on any dict or ``QueryDict``. Don't use them on forms where
+editors enter HTML or embed codes.
 
 
 Behind a proxy
@@ -81,6 +120,10 @@ Settings
     A callable (or its dotted path) returning why a request is a probe (a
     short string), or ``None``. Defaults to
     ``django_tripwire.core.default_signature``; wrap it to add your own.
+``TRIPWIRE_PAYLOAD_EXEMPT``
+    A regular expression; paths matching it are not checked for payloads
+    (but still for probed paths, NUL bytes and header attacks). Defaults to
+    ``r"^/admin/"``, where editors legitimately put markup into URLs.
 ``TRIPWIRE_BANNED_VIEW``
     A callable (or its dotted path) returning the response for a banned
     client. Defaults to a plain text 403.
