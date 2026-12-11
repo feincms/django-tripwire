@@ -4,6 +4,9 @@ Change log
 Next version
 ~~~~~~~~~~~~
 
+0.2 (2026-12-11)
+~~~~~~~~~~~~~~~~
+
 - **Security:** Fixed catastrophic backtracking in the SQL injection pattern
   of 0.1. A query string of ``union`` followed by many ``/**/`` comments took
   seconds or longer to check, on every request -- a denial of service for
