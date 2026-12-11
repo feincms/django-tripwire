@@ -1,4 +1,6 @@
+from django.apps import apps
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.http import HttpResponse
 from django.utils.module_loading import import_string
 from django.utils.translation import gettext as _
@@ -12,6 +14,13 @@ from django_tripwire.core import (
     signature,
     strike,
 )
+
+
+if not apps.is_installed("django_tripwire"):
+    raise ImproperlyConfigured(
+        'Add "django_tripwire" to INSTALLED_APPS, which provides the'
+        " tripwire_unban management command and the deploy checks."
+    )
 
 
 TEAPOT = r"""

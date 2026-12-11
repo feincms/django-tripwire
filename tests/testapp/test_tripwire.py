@@ -1,12 +1,16 @@
+import importlib
+import sys
 import time
 from io import StringIO
 
 from django import forms
 from django.core.cache import cache
+from django.core.exceptions import ImproperlyConfigured
 from django.core.management import call_command
 from django.http import HttpResponse
 from django.test import RequestFactory, SimpleTestCase, override_settings
 
+from django_tripwire.apps import deploy_checks
 from django_tripwire.core import (
     MAX_INSPECTED,
     client_network,
@@ -329,3 +333,27 @@ class BanTests(SimpleTestCase):
         cache.delete("tripwire:strikes:127.0.0.1")  # The window passes.
         self.client.get("/.env")
         self.assertEqual(self.client.get("/").status_code, 200)
+
+
+class CheckTests(SimpleTestCase):
+    def test_deploy_checks_warn_about_unshared_caches(self):
+        self.assertEqual(
+            [error.id for error in deploy_checks()], ["django_tripwire.W002"]
+        )
+        with override_settings(
+            CACHES={
+                "default": {"BACKEND": "django.core.cache.backends.dummy.DummyCache"}
+            }
+        ):
+            self.assertEqual(
+                [error.id for error in deploy_checks()], ["django_tripwire.W001"]
+            )
+
+    def test_the_middleware_requires_the_app(self):
+        module = sys.modules.pop("django_tripwire.middleware")
+        self.addCleanup(sys.modules.__setitem__, "django_tripwire.middleware", module)
+        with (
+            self.modify_settings(INSTALLED_APPS={"remove": "django_tripwire"}),
+            self.assertRaises(ImproperlyConfigured),
+        ):
+            importlib.import_module("django_tripwire.middleware")

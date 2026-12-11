@@ -41,14 +41,16 @@ Installation
 ============
 
 - ``pip install django-tripwire``
-- Add ``"django_tripwire"`` to ``INSTALLED_APPS`` (for the management
-  command).
+- Add ``"django_tripwire"`` to ``INSTALLED_APPS``, for the management
+  command and the deploy checks. The middleware refuses to load without it.
 - Add ``"django_tripwire.middleware.tripwire_middleware"`` to ``MIDDLEWARE``,
   near the top: a banned client should get nothing else out of the site.
 
 Strikes and bans live in the cache, so use a cache all your processes share
 (Redis, Memcached, the database cache) -- with the local memory cache, every
-process counts and bans on its own.
+process counts and bans on its own. ``manage.py check --deploy`` warns about
+that (``django_tripwire.W002``) and about the dummy cache, with which nobody
+is ever banned (``W001``).
 
 
 Forms
